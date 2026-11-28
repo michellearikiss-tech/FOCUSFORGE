@@ -25,9 +25,18 @@ type Task = {
   text: string;
   done: boolean;
   created_at?: string;
+  completed_at?: string | null;
 };
 
 type TaskMap = Record<string, Task[]>;
+
+// Uses the user's local calendar day, so tasks clear at local midnight.
+function localDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 export default function ForgePage() {
   const [user, setUser] = useState<User | null>(null);
@@ -110,16 +119,76 @@ export default function ForgePage() {
       return;
     }
 
+    const today = localDateKey(new Date());
+    const allTasks = data || [];
+
+    // Remove completed tasks from earlier local days.
+    // They remain visible on the day they were completed.
+    const expiredTasks = allTasks.filter((task) => {
+      if (!task.done || !task.completed_at) return false;
+      return localDateKey(new Date(task.completed_at)) < today;
+    });
+
+    const expiredIds = expiredTasks.map((task) => task.id);
+
+    if (expiredIds.length > 0) {
+      const { error: cleanupError } = await supabase
+        .from("tasks")
+        .delete()
+        .eq("user_id", userId)
+        .in("id", expiredIds);
+
+      if (cleanupError) {
+        console.error("Could not clear yesterday's completed tasks:", cleanupError);
+        setMessage(`Could not clear completed tasks: ${cleanupError.message}`);
+      }
+    }
+
+    const expiredIdSet = new Set(expiredIds);
     const grouped: TaskMap = { now: [], next: [], later: [], letgo: [] };
 
-    data?.forEach((task) => {
-      if (grouped[task.column_key]) {
+    allTasks.forEach((task) => {
+      if (!expiredIdSet.has(task.id) && grouped[task.column_key]) {
         grouped[task.column_key].push(task);
       }
     });
 
     setTasks(grouped);
   }
+
+  // Also clean up at midnight while Forge is left open in the browser.
+  useEffect(() => {
+    if (!user) return;
+
+    const currentUserId = user.id;
+    let timer: number | undefined;
+    let stopped = false;
+
+    const scheduleNextMidnight = () => {
+      const now = new Date();
+      const nextMidnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1,
+        0,
+        0,
+        2
+      );
+
+      timer = window.setTimeout(async () => {
+        if (stopped) return;
+        await loadTasks(currentUserId);
+        if (!stopped) scheduleNextMidnight();
+      }, Math.max(0, nextMidnight.getTime() - now.getTime()));
+    };
+
+    scheduleNextMidnight();
+
+    return () => {
+      stopped = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [user?.id]);
 
   async function logout() {
     await supabase.auth.signOut();
@@ -166,15 +235,14 @@ export default function ForgePage() {
 
     const { task, column } = selectedTask;
 
-    const completedTime = new Date().toISOString();
-
     const { error } = await supabase
       .from("tasks")
       .update({
         done: true,
-        completed_at: completedTime,
+        completed_at: new Date().toISOString(),
       })
       .eq("id", task.id);
+
     if (error) {
       setMessage(`Could not complete task: ${error.message}`);
       return;
@@ -184,14 +252,11 @@ export default function ForgePage() {
       ...prev,
       [column]: prev[column].map((item) =>
         item.id === task.id
-          ? {
-              ...item,
-              done: true,
-              completed_at: completedTime,
-            }
+          ? { ...item, done: true, completed_at: new Date().toISOString() }
           : item
       ),
     }));
+
     setSelectedTask(null);
   }
 
@@ -281,7 +346,7 @@ export default function ForgePage() {
 
         {message && <div style={messageStyle}>{message}</div>}
 
-        <section style={quadrantGrid}>
+        <section className="forge-quadrant-grid">
           {columns.map((column) => (
             <Quadrant
               key={column.key}
@@ -312,6 +377,103 @@ export default function ForgePage() {
           </div>
         </div>
       )}
+
+      <style jsx global>{`
+        .forge-quadrant-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 22px;
+          align-items: stretch;
+        }
+
+        /* All four columns keep the same outer size; only their task lists scroll. */
+        .forge-quadrant-card {
+          display: flex;
+          flex-direction: column;
+          /* Extend each quadrant almost to the bottom of the viewport. */
+          height: max(520px, calc(100vh - 235px));
+          min-height: 0;
+          overflow: hidden;
+          border-radius: 28px;
+          border: 1px solid rgba(241,232,218,0.24);
+          background: rgba(10,8,6,0.24);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          padding: 24px 24px 20px;
+          box-sizing: border-box;
+        }
+
+        .forge-quadrant-heading {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 14px;
+          min-height: 104px;
+          flex: 0 0 auto;
+        }
+
+        .forge-quadrant-hint {
+          min-height: 48px;
+          flex: 0 0 auto;
+          margin: 0 0 12px !important;
+        }
+
+        .forge-task-list {
+          display: grid;
+          align-content: start;
+          gap: 12px;
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+          overflow-x: hidden;
+          padding: 2px 6px 4px 0;
+          margin-right: -4px;
+          overscroll-behavior: contain;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(220,202,179,0.34) transparent;
+        }
+
+        .forge-task-list::-webkit-scrollbar {
+          width: 5px;
+        }
+
+        .forge-task-list::-webkit-scrollbar-track {
+          background: transparent;
+        }
+
+        .forge-task-list::-webkit-scrollbar-thumb {
+          background: rgba(220,202,179,0.30);
+          border-radius: 999px;
+        }
+
+        .forge-task-list button {
+          flex: 0 0 auto;
+          line-height: 1.45;
+          overflow-wrap: anywhere;
+        }
+
+        .forge-add-form {
+          flex: 0 0 auto;
+          margin-top: 14px;
+        }
+
+        @media (max-width: 1120px) {
+          .forge-quadrant-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+
+        @media (max-width: 640px) {
+          .forge-quadrant-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+          }
+
+          .forge-quadrant-card {
+            height: 420px;
+          }
+        }
+      `}</style>
     </main>
   );
 }
@@ -336,8 +498,8 @@ function Quadrant({
   const [value, setValue] = useState("");
 
   return (
-    <div style={quadrantCard}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: "14px", marginBottom: "14px" }}>
+    <div className="forge-quadrant-card">
+      <div className="forge-quadrant-heading">
         <div>
           <p style={columnTitle}>{title}</p>
           <h2 style={columnLabel}>{label}</h2>
@@ -346,31 +508,32 @@ function Quadrant({
         <span style={{ color: "rgba(241,232,218,0.38)", fontSize: "22px" }}>→</span>
       </div>
 
-      <p style={hintStyle}>{hint}</p>
+      <p className="forge-quadrant-hint" style={hintStyle}>{hint}</p>
 
-      <div style={{ display: "grid", gap: "12px" }}>
+      <div className="forge-task-list">
         {tasks.map((task) => (
           <button key={task.id} type="button" onClick={() => onSelect(task)} style={taskButton(task.done)}>
             {task.done ? "✓" : "○"} {task.text}
           </button>
         ))}
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onAdd(value);
-            setValue("");
-          }}
-        >
-          <input
-            value={value}
-            disabled={disabled}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder="+ Add Thought"
-            style={inputStyle(disabled)}
-          />
-        </form>
       </div>
+
+      <form
+        className="forge-add-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onAdd(value);
+          setValue("");
+        }}
+      >
+        <input
+          value={value}
+          disabled={disabled}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder="+ Add Thought"
+          style={inputStyle(disabled)}
+        />
+      </form>
     </div>
   );
 }
@@ -435,22 +598,6 @@ const messageStyle = {
   fontSize: "14px",
 };
 
-const quadrantGrid = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-  gap: "22px",
-};
-
-const quadrantCard = {
-  minHeight: "230px",
-  borderRadius: "28px",
-  border: "1px solid rgba(241,232,218,0.24)",
-  background: "rgba(10,8,6,0.24)",
-  backdropFilter: "blur(14px)",
-  padding: "24px",
-  boxSizing: "border-box" as const,
-};
-
 const columnTitle = {
   margin: 0,
   letterSpacing: "0.26em",
@@ -505,30 +652,21 @@ function taskButton(done: boolean) {
 
 const modalOverlay = {
   position: "fixed" as const,
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  zIndex: 9999,
-  width: "100vw",
-  height: "100dvh",
+  inset: 0,
+  zIndex: 30,
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  background: "rgba(0,0,0,0.62)",
+  background: "rgba(0,0,0,0.48)",
   backdropFilter: "blur(10px)",
   padding: "18px",
-  boxSizing: "border-box" as const,
-  overflow: "hidden",
 };
 
 const modalCard = {
-  width: "min(440px, calc(100vw - 36px))",
-  maxHeight: "calc(100dvh - 80px)",
-  overflowY: "auto" as const,
+  width: "min(440px, 100%)",
   borderRadius: "30px",
   border: "1px solid rgba(241,232,218,0.3)",
-  background: "rgba(10,8,6,0.9)",
+  background: "rgba(10,8,6,0.8)",
   padding: "34px",
   boxSizing: "border-box" as const,
 };
@@ -547,9 +685,6 @@ const modalTitle = {
   fontSize: "2.5rem",
   fontWeight: 300,
   margin: "14px 0 8px",
-  color: "rgba(241,232,218,0.96)",
-  lineHeight: 1,
-  wordBreak: "break-word" as const,
 };
 
 const modalText = {

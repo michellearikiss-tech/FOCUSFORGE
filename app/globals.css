@@ -1,27 +1,35 @@
+
 @import "../styles/theme.css";
 @import "tailwindcss";
+
+/* =========================================
+   RESET
+========================================= */
+
+* {
+  box-sizing: border-box;
+}
 
 html,
 body {
   margin: 0;
   padding: 0;
   width: 100%;
-  min-height: 100vh;
+  min-height: 100%;
   overflow-x: hidden;
   background: #050403;
 }
 
 html {
   scroll-behavior: smooth;
+  background: #050403;
 }
 
 body {
+  min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-}
-
-* {
-  box-sizing: border-box;
+  background: #050403;
 }
 
 a,
@@ -29,28 +37,498 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
-button,
-a {
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* =========================================
+   GLOBAL TRANSITIONS
+========================================= */
+
+a,
+button {
   transition:
-    opacity 180ms ease,
-    background 220ms ease,
+    color 220ms ease,
     border-color 220ms ease,
-    color 220ms ease;
+    background 220ms ease,
+    opacity 220ms ease,
+    transform 220ms ease,
+    box-shadow 220ms ease;
 }
 
+/* Avoid a full-page flash on every route render */
 main {
-  animation: pageFadeIn 320ms ease both;
+  background-color: #050403;
 }
 
-@keyframes pageFadeIn {
-  from {
-    opacity: 0;
+/* =========================================
+   HOME BACKGROUND
+========================================= */
+
+.home-page {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  min-height: 620px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: rgba(241, 232, 218, 0.92);
+}
+
+.home-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.20) 0%,
+    rgba(0, 0, 0, 0.28) 50%,
+    rgba(0, 0, 0, 0.38) 100%
+  );
+  pointer-events: none;
+}
+
+.home-layout {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+}
+
+/* =========================================
+   BRAND
+========================================= */
+
+.home-header {
+  position: absolute;
+  top: 38px;
+  left: 6.5%;
+}
+
+.home-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-decoration: none;
+}
+
+.home-brand-mark {
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(241, 232, 218, 0.52);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 19px;
+  font-weight: 300;
+  color: rgba(241, 232, 218, 0.90);
+}
+
+.home-brand-name {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.32em;
+  color: rgba(241, 232, 218, 0.82);
+}
+
+/* =========================================
+   HERO
+========================================= */
+
+.home-content {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  width: min(92%, 1100px);
+  max-width: 1100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* =========================================
+   TITLE
+========================================= */
+
+.home-title {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: clamp(3.3rem, 6.9vw, 6.1rem);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  color: rgba(241, 232, 218, 0.95);
+  margin: 0;
+}
+
+.home-title em {
+  font-weight: 300;
+  color: rgba(241, 232, 218, 0.78);
+}
+
+/* =========================================
+   STREAK
+========================================= */
+
+.home-streak {
+  width: min(460px, 88%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  margin-top: 32px;
+  padding: 19px 24px;
+  border-top: 1px solid rgba(241, 232, 218, 0.24);
+  border-bottom: 1px solid rgba(241, 232, 218, 0.24);
+}
+
+.home-streak-number {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 50px;
+  font-weight: 300;
+  line-height: 1;
+  color: rgba(241, 232, 218, 0.96);
+}
+
+.home-streak-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  text-align: left;
+}
+
+.home-streak-label {
+  font-size: 12px;
+  letter-spacing: 0.25em;
+  color: rgba(241, 232, 218, 0.78);
+}
+
+.home-streak-message {
+  font-size: 14px;
+  font-style: italic;
+  color: rgba(241, 232, 218, 0.68);
+}
+
+/* =========================================
+   BEGIN BUTTON
+========================================= */
+
+.home-begin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  position: relative;
+  margin-top: 27px;
+  padding: 17px 35px;
+  width: 270px;
+  border: 1px solid rgba(241, 232, 218, 0.52);
+  border-radius: 999px;
+  background: rgba(241, 232, 218, 0.07);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(241, 232, 218, 0.94);
+  text-decoration: none;
+  font-size: 14px;
+  letter-spacing: 0.15em;
+}
+
+.home-button-arrow {
+  position: absolute;
+  right: 27px;
+  opacity: 0.58;
+  font-size: 15px;
+  transition:
+    transform 250ms ease,
+    opacity 250ms ease;
+}
+
+/* =========================================
+   SUPPORTING SENTENCE
+========================================= */
+
+.home-subtitle {
+  margin: 20px 0 0;
+  font-size: 14px;
+  letter-spacing: 0.11em;
+  line-height: 1.8;
+  color: rgba(241, 232, 218, 0.73);
+}
+
+/* =========================================
+   BOTTOM NAVIGATION
+========================================= */
+
+.home-footer {
+  position: absolute;
+  bottom: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+}
+
+.home-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.home-nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 150px;
+  padding: 16px 24px;
+  text-decoration: none;
+  white-space: nowrap;
+  color: rgba(241, 232, 218, 0.76);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  border: 1px solid rgba(241, 232, 218, 0.20);
+  border-radius: 999px;
+  background: rgba(241, 232, 218, 0.035);
+}
+
+.home-nav-arrow {
+  font-size: 12px;
+  opacity: 0.48;
+  transition:
+    transform 250ms ease,
+    opacity 250ms ease;
+}
+
+/* =========================================
+   HOME INTERACTIONS
+========================================= */
+
+.home-begin:hover {
+  background: rgba(241, 232, 218, 0.13);
+  border-color: rgba(241, 232, 218, 0.76);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+}
+
+.home-begin:hover .home-button-arrow {
+  transform: translate(3px, -3px);
+  opacity: 0.95;
+}
+
+.home-nav-link:hover {
+  color: rgba(241, 232, 218, 0.98);
+  border-color: rgba(241, 232, 218, 0.50);
+  background: rgba(241, 232, 218, 0.09);
+  transform: translateY(-2px);
+}
+
+.home-nav-link:hover .home-nav-arrow {
+  transform: translate(2px, -2px);
+  opacity: 0.85;
+}
+
+.home-begin:active,
+.home-nav-link:active {
+  transform: scale(0.97);
+}
+
+.home-begin:focus-visible,
+.home-nav-link:focus-visible {
+  outline: 1px solid rgba(241, 232, 218, 0.8);
+  outline-offset: 4px;
+}
+
+/* =========================================
+   CHECK-IN
+========================================= */
+
+.checkin-page {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  min-height: 600px;
+  overflow: hidden;
+  background: #0b0807;
+}
+
+.checkin-background {
+  position: absolute;
+  inset: -1%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transform: scale(1.02);
+  will-change: opacity;
+}
+
+.checkin-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.32),
+    rgba(0, 0, 0, 0.56)
+  );
+  pointer-events: none;
+}
+
+.checkin-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+  .home-page {
+    min-height: 560px;
   }
 
-  to {
-    opacity: 1;
+  .home-header {
+    top: 26px;
+    left: 24px;
+  }
+
+  .home-brand-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+  }
+
+  .home-brand-name {
+    font-size: 10px;
+    letter-spacing: 0.23em;
+  }
+
+  .home-content {
+    width: 94%;
+    top: 47%;
+  }
+
+  .home-title {
+    font-size: clamp(2.8rem, 10.8vw, 4.4rem);
+    line-height: 1.06;
+  }
+
+  .home-streak {
+    width: min(390px, 90%);
+    margin-top: 25px;
+    padding: 17px 12px;
+    gap: 22px;
+  }
+
+  .home-streak-number {
+    font-size: 44px;
+  }
+
+  .home-streak-label {
+    font-size: 11px;
+  }
+
+  .home-streak-message {
+    font-size: 12px;
+  }
+
+  .home-begin {
+    width: 240px;
+    margin-top: 23px;
+    padding: 16px 28px;
+    font-size: 12px;
+  }
+
+  .home-subtitle {
+    margin-top: 18px;
+    max-width: 320px;
+    font-size: 12px;
+  }
+
+  .home-footer {
+    bottom: 22px;
+    width: 95%;
+  }
+
+  .home-nav {
+    gap: 7px;
+    width: 100%;
+  }
+
+  .home-nav-link {
+    min-width: 0;
+    flex: 1;
+    padding: 13px 10px;
+    font-size: 10px;
+    letter-spacing: 0.10em;
+    gap: 7px;
   }
 }
+
+/* =========================================
+   SHORT SCREEN
+========================================= */
+
+@media (max-height: 720px) and (min-width: 701px) {
+  .home-title {
+    font-size: clamp(3rem, 6.3vw, 5.5rem);
+  }
+
+  .home-content {
+    top: 47%;
+  }
+
+  .home-streak {
+    margin-top: 26px;
+    padding: 17px 18px;
+  }
+
+  .home-streak-number {
+    font-size: 46px;
+  }
+
+  .home-begin {
+    margin-top: 22px;
+    padding: 15px 30px;
+  }
+
+  .home-subtitle {
+    margin-top: 18px;
+  }
+
+  .home-footer {
+    bottom: 22px;
+  }
+}
+
+/* =========================================
+   TOUCH
+========================================= */
+
+@media (hover: none) {
+  .home-begin:hover,
+  .home-nav-link:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .home-begin:active,
+  .home-nav-link:active {
+    transform: scale(0.97);
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -64,5 +542,1301 @@ main {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+/* =========================================
+   CHECK-IN — COMPLETE DESIGN
+========================================= */
+
+/* Page */
+.checkin-page {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  min-height: 650px;
+  overflow: hidden;
+  background: #0b0807;
+  color: rgba(241, 232, 218, 0.92);
+}
+
+/* Background */
+.checkin-background {
+  position: absolute;
+  inset: -2%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transform: scale(1.04);
+  filter: blur(3px);
+  transition: opacity 850ms ease;
+  will-change: opacity;
+}
+
+.checkin-background-next {
+  opacity: 0;
+  z-index: 1;
+}
+
+.checkin-background-next.visible {
+  opacity: 1;
+}
+
+/* Overlay */
+.checkin-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(8, 6, 5, 0.35) 0%,
+      rgba(8, 6, 5, 0.46) 45%,
+      rgba(8, 6, 5, 0.65) 100%
+    );
+  pointer-events: none;
+}
+
+/* Main content */
+.checkin-content {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  min-height: 650px;
+  padding: 36px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Small label */
+.checkin-top-label {
+  margin: 0 0 16px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(241, 232, 218, 0.62);
+}
+
+/* Main title */
+.checkin-title {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: clamp(2.8rem, 5.6vw, 5rem);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: rgba(241, 232, 218, 0.92);
+  margin: 0 0 38px;
+  max-width: 900px;
+}
+
+.checkin-title em {
+  font-weight: 300;
+  font-style: italic;
+  color: rgba(241, 232, 218, 0.68);
+}
+
+/* Selection layout */
+.checkin-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 38px;
+  width: min(100%, 850px);
+}
+
+/* Group */
+.checkin-group {
+  width: 100%;
+}
+
+.checkin-group-label {
+  margin: 0 0 16px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.23em;
+  text-transform: uppercase;
+  color: rgba(241, 232, 218, 0.66);
+}
+
+/* Options */
+.checkin-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Individual option */
+.checkin-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 66px;
+  padding: 14px 18px;
+
+  border: 1px solid rgba(241, 232, 218, 0.22);
+  border-radius: 18px;
+
+  background: rgba(20, 16, 13, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  color: rgba(241, 232, 218, 0.86);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+
+  cursor: pointer;
+  transition:
+    background 280ms ease,
+    border-color 280ms ease,
+    transform 280ms ease,
+    box-shadow 280ms ease,
+    color 280ms ease;
+}
+
+/* Hover */
+.checkin-option:hover {
+  border-color: rgba(241, 232, 218, 0.48);
+  background: rgba(241, 232, 218, 0.09);
+  transform: translateY(-2px);
+}
+
+/* Selected */
+.checkin-option.selected {
+  border-color: rgba(241, 232, 218, 0.72);
+  background: rgba(241, 232, 218, 0.12);
+  color: rgba(255, 248, 237, 0.98);
+  box-shadow: inset 0 0 18px rgba(241, 232, 218, 0.035);
+}
+
+/* Selection dot */
+.checkin-selection-mark {
+  position: absolute;
+  right: 17px;
+  font-size: 8px;
+  color: rgba(241, 232, 218, 0.85);
+}
+
+/* Enter button */
+.checkin-enter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+
+  width: min(100%, 400px);
+  min-height: 58px;
+  margin-top: 34px;
+  padding: 16px 35px;
+
+  border: 1px solid rgba(241, 232, 218, 0.42);
+  border-radius: 999px;
+
+  background: rgba(241, 232, 218, 0.065);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+
+  color: rgba(241, 232, 218, 0.92);
+  text-decoration: none;
+
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+
+  transition:
+    transform 260ms ease,
+    background 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.checkin-enter-arrow {
+  position: absolute;
+  right: 28px;
+  font-size: 16px;
+  opacity: 0.65;
+  transition:
+    transform 260ms ease,
+    opacity 260ms ease;
+}
+
+/* Enter hover */
+.checkin-enter:hover {
+  background: rgba(241, 232, 218, 0.13);
+  border-color: rgba(241, 232, 218, 0.75);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+}
+
+.checkin-enter:hover .checkin-enter-arrow {
+  transform: translateX(4px);
+  opacity: 1;
+}
+
+.checkin-enter:active {
+  transform: scale(0.97);
+}
+
+/* Brand */
+.checkin-brand {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+
+  color: rgba(241, 232, 218, 0.30);
+}
+
+/* =========================================
+   CHECK-IN — TABLET
+========================================= */
+
+@media (max-width: 900px) {
+  .checkin-content {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  .checkin-groups {
+    gap: 22px;
+  }
+
+  .checkin-title {
+    font-size: clamp(2.7rem, 7vw, 4.2rem);
+  }
+
+  .checkin-option {
+    min-height: 62px;
+    padding: 13px;
+    font-size: 13px;
+  }
+}
+
+/* =========================================
+   CHECK-IN — MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+  .checkin-page {
+    min-height: 700px;
+    height: 100svh;
+    overflow-y: auto;
+  }
+
+  .checkin-content {
+    min-height: 700px;
+    height: auto;
+    padding: 70px 22px 60px;
+    justify-content: center;
+  }
+
+  .checkin-top-label {
+    margin-bottom: 12px;
+    font-size: 9px;
+    letter-spacing: 0.26em;
+  }
+
+  .checkin-title {
+    font-size: clamp(2.5rem, 10vw, 3.8rem);
+    line-height: 1.08;
+    margin-bottom: 30px;
+  }
+
+  .checkin-groups {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    width: 100%;
+    max-width: 460px;
+  }
+
+  .checkin-group-label {
+    margin-bottom: 12px;
+    font-size: 9px;
+    letter-spacing: 0.19em;
+  }
+
+  .checkin-options {
+    gap: 10px;
+  }
+
+  .checkin-option {
+    min-height: 58px;
+    border-radius: 16px;
+    font-size: 12px;
+    padding: 12px 22px;
+  }
+
+  .checkin-selection-mark {
+    right: 12px;
+    font-size: 7px;
+  }
+
+  .checkin-enter {
+    margin-top: 28px;
+    width: 100%;
+    max-width: 460px;
+    min-height: 54px;
+    font-size: 11px;
+  }
+
+  .checkin-brand {
+    bottom: 18px;
+    font-size: 8px;
+  }
+}
+
+/* =========================================
+   CHECK-IN — SHORT SCREEN
+========================================= */
+
+@media (min-width: 701px) and (max-height: 760px) {
+  .checkin-content {
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+
+  .checkin-top-label {
+    margin-bottom: 10px;
+  }
+
+  .checkin-title {
+    font-size: clamp(2.6rem, 5vw, 4rem);
+    margin-bottom: 25px;
+  }
+
+  .checkin-groups {
+    gap: 24px;
+  }
+
+  .checkin-option {
+    min-height: 58px;
+  }
+
+  .checkin-enter {
+    margin-top: 24px;
+    min-height: 52px;
+  }
+
+  .checkin-brand {
+    bottom: 14px;
+  }
+}
+
+/* =========================================
+   CHECK-IN — TOUCH
+========================================= */
+
+@media (hover: none) {
+  .checkin-option:hover,
+  .checkin-enter:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .checkin-option:active,
+  .checkin-enter:active {
+    transform: scale(0.97);
+  }
+}
+
+/* =========================================
+   CHECK-IN — REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .checkin-background,
+  .checkin-option,
+  .checkin-enter,
+  .checkin-enter-arrow {
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* =========================================
+   CHECK-IN — REFINED EDITORIAL DESIGN
+========================================= */
+
+/* Remove group labels */
+.checkin-group-label {
+  display: none !important;
+}
+
+/* Groups */
+.checkin-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 52px;
+  width: min(100%, 790px);
+}
+
+/* Option layout */
+.checkin-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+/* Refined options */
+.checkin-option {
+  position: relative;
+  height: 64px;
+  min-height: 64px;
+  padding: 0 28px;
+
+  border: 1px solid rgba(232, 221, 203, 0.19);
+  border-radius: 15px;
+
+  background: rgba(16, 13, 11, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+
+  color: rgba(241, 232, 218, 0.76);
+
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0.025em;
+
+  transition:
+    border-color 350ms ease,
+    background 350ms ease,
+    color 350ms ease,
+    transform 350ms ease,
+    box-shadow 350ms ease;
+}
+
+/* Hover */
+.checkin-option:hover {
+  border-color: rgba(241, 232, 218, 0.45);
+  background: rgba(241, 232, 218, 0.055);
+  color: rgba(241, 232, 218, 0.96);
+  transform: translateY(-2px);
+}
+
+/* Selected */
+.checkin-option.selected {
+  border-color: rgba(226, 211, 187, 0.68);
+  background:
+    linear-gradient(
+      135deg,
+      rgba(228, 215, 194, 0.12),
+      rgba(228, 215, 194, 0.035)
+    );
+
+  color: rgba(250, 242, 229, 0.98);
+
+  box-shadow:
+    inset 0 0 24px rgba(232, 221, 203, 0.035),
+    0 0 18px rgba(232, 221, 203, 0.025);
+}
+
+/* Selection marker */
+.checkin-selection-mark {
+  position: absolute;
+  right: 17px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  font-size: 7px;
+  color: rgba(241, 232, 218, 0.92);
+}
+
+/* Title */
+.checkin-title {
+  font-size: clamp(2.6rem, 5.2vw, 4.4rem);
+  line-height: 1.08;
+  margin-bottom: 36px;
+}
+
+/* Enter focus */
+.checkin-enter {
+  width: 350px;
+  min-height: 56px;
+  margin-top: 30px;
+  border-radius: 999px;
+  letter-spacing: 0.22em;
+  font-size: 11px;
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+  .checkin-title {
+    font-size: clamp(2.4rem, 9vw, 3.5rem);
+    margin-bottom: 28px;
+  }
+
+  .checkin-groups {
+    gap: 22px;
+  }
+
+  .checkin-option {
+    height: 58px;
+    min-height: 58px;
+    border-radius: 14px;
+    padding: 0 18px;
+    font-size: 17px;
+  }
+
+  .checkin-enter {
+    width: min(100%, 380px);
+    margin-top: 26px;
+  }
+}
+
+/* =========================================
+   SHORT SCREEN
+========================================= */
+
+@media (min-width: 701px) and (max-height: 760px) {
+  .checkin-title {
+    margin-bottom: 26px;
+  }
+
+  .checkin-groups {
+    gap: 38px;
+  }
+
+  .checkin-option {
+    height: 58px;
+    min-height: 58px;
+  }
+
+  .checkin-enter {
+    margin-top: 23px;
+  }
+}
+
+/* =========================================
+   CHECK-IN — EDITORIAL REWORK
+========================================= */
+
+/* ----- Main composition ----- */
+
+.checkin-content {
+  padding: 28px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.checkin-top-label {
+  font-size: 9px;
+  letter-spacing: 0.34em;
+  color: rgba(239, 226, 208, 0.62);
+  margin-bottom: 20px;
+}
+
+.checkin-title {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-weight: 300;
+  font-size: clamp(2.7rem, 5vw, 4.5rem);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  max-width: 900px;
+  margin: 0 0 42px;
+  color: rgba(243, 233, 219, 0.93);
+}
+
+.checkin-title em {
+  color: rgba(243, 233, 219, 0.72);
+  font-weight: 300;
+}
+
+/* ----- Group structure ----- */
+
+.checkin-group-label {
+  display: none !important;
+}
+
+.checkin-groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(35px, 5vw, 76px);
+  width: min(100%, 810px);
+  align-items: start;
+}
+
+.checkin-group {
+  width: 100%;
+}
+
+/* =========================================
+   SPACE SELECTOR
+========================================= */
+
+.checkin-group:first-child .checkin-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.checkin-group:first-child .checkin-option {
+  position: relative;
+  min-height: 100px;
+  height: 100px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  border: 1px solid rgba(232, 219, 199, 0.19);
+  border-radius: 3px;
+
+  background: rgba(14, 12, 10, 0.25);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+
+  color: rgba(239, 228, 212, 0.77);
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-size: 23px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Number-like marker via the selection mark */
+.checkin-group:first-child .checkin-selection-mark {
+  position: absolute;
+  top: 15px;
+  right: 16px;
+  transform: none;
+  font-size: 8px;
+  opacity: 0.65;
+}
+
+/* Space hover */
+.checkin-group:first-child .checkin-option:hover {
+  background: rgba(227, 214, 193, 0.065);
+  border-color: rgba(232, 219, 199, 0.46);
+  color: rgba(250, 241, 227, 0.96);
+  transform: translateY(-3px);
+}
+
+/* Space selected */
+.checkin-group:first-child .checkin-option.selected {
+  border-color: rgba(231, 216, 192, 0.72);
+  background:
+    linear-gradient(
+      145deg,
+      rgba(217, 199, 172, 0.15),
+      rgba(35, 29, 23, 0.24)
+    );
+
+  color: rgba(250, 241, 227, 0.98);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 225, 0.06),
+    0 8px 28px rgba(0, 0, 0, 0.10);
+}
+
+/* =========================================
+   MOOD SELECTOR
+========================================= */
+
+.checkin-group:last-child .checkin-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.checkin-group:last-child .checkin-option {
+  position: relative;
+  min-height: 50px;
+  height: 50px;
+  width: 100%;
+  padding: 0 12px 0 5px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  border: none;
+  border-bottom: 1px solid rgba(232, 219, 199, 0.23);
+  border-radius: 0;
+
+  background: transparent;
+
+  color: rgba(239, 228, 212, 0.67);
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Mood hover */
+.checkin-group:last-child .checkin-option:hover {
+  background: rgba(241, 232, 218, 0.035);
+  color: rgba(250, 241, 227, 0.98);
+  padding-left: 12px;
+  transform: none;
+}
+
+/* Mood selected */
+.checkin-group:last-child .checkin-option.selected {
+  color: rgba(250, 241, 227, 0.98);
+  background: rgba(241, 232, 218, 0.055);
+  border-bottom-color: rgba(231, 216, 192, 0.60);
+}
+
+/* Mood selected marker */
+.checkin-group:last-child .checkin-selection-mark {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 8px;
+  color: rgba(235, 218, 192, 0.94);
+}
+
+/* =========================================
+   ENTER FOCUS
+========================================= */
+
+.checkin-enter {
+  position: relative;
+  width: 290px;
+  height: 55px;
+  min-height: 55px;
+  margin-top: 40px;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+
+  color: rgba(243, 233, 219, 0.86);
+  text-decoration: none;
+
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+
+  transition: color 300ms ease;
+}
+
+/* Line */
+.checkin-enter::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: 1px;
+  background: rgba(241, 232, 218, 0.40);
+  transition:
+    width 350ms ease,
+    background 350ms ease;
+}
+
+/* Arrow */
+.checkin-enter-arrow {
+  position: absolute;
+  right: 0;
+  font-size: 16px;
+  opacity: 0.55;
+  transition:
+    transform 350ms ease,
+    opacity 350ms ease;
+}
+
+/* Hover */
+.checkin-enter:hover {
+  color: rgba(255, 247, 235, 1);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.checkin-enter:hover::before {
+  width: 70%;
+  background: rgba(241, 232, 218, 0.82);
+}
+
+.checkin-enter:hover .checkin-enter-arrow {
+  transform: translateX(5px);
+  opacity: 1;
+}
+
+.checkin-enter:active {
+  transform: scale(0.98);
+}
+
+/* ----- Brand ----- */
+
+.checkin-brand {
+  bottom: 22px;
+  font-size: 8px;
+  letter-spacing: 0.38em;
+  color: rgba(241, 232, 218, 0.30);
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 900px) {
+  .checkin-groups {
+    gap: 28px;
+  }
+
+  .checkin-group:first-child .checkin-option {
+    min-height: 85px;
+    height: 85px;
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 700px) {
+  .checkin-page {
+    overflow-y: auto;
+  }
+
+  .checkin-content {
+    min-height: 700px;
+    height: auto;
+    padding: 65px 24px 65px;
+  }
+
+  .checkin-title {
+    font-size: clamp(2.4rem, 9vw, 3.4rem);
+    margin-bottom: 30px;
+  }
+
+  .checkin-groups {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+    gap: 30px;
+  }
+
+  .checkin-group:first-child .checkin-option {
+    height: 78px;
+    min-height: 78px;
+    font-size: 20px;
+    padding: 15px;
+  }
+
+  .checkin-group:last-child .checkin-option {
+    min-height: 48px;
+    height: 48px;
+  }
+
+  .checkin-enter {
+    width: 260px;
+    margin-top: 30px;
+  }
+
+  .checkin-brand {
+    bottom: 18px;
+  }
+}
+
+@media (min-width: 701px) and (max-height: 760px) {
+  .checkin-content {
+    padding-top: 18px;
+    padding-bottom: 28px;
+  }
+
+  .checkin-title {
+    font-size: clamp(2.5rem, 4.8vw, 4rem);
+    margin-bottom: 28px;
+  }
+
+  .checkin-group:first-child .checkin-option {
+    height: 82px;
+    min-height: 82px;
+  }
+
+  .checkin-group:last-child .checkin-option {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .checkin-enter {
+    margin-top: 28px;
+  }
+}
+
+/* Touch devices */
+@media (hover: none) {
+  .checkin-option:hover {
+    transform: none;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .checkin-option,
+  .checkin-enter,
+  .checkin-enter::before,
+  .checkin-enter-arrow {
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* =========================================
+   CHECK-IN — VISUAL REFINEMENT v2
+========================================= */
+
+/* Remove browser default focus ring */
+.checkin-option:focus {
+  outline: none;
+}
+
+.checkin-option:focus-visible {
+  outline: none;
+}
+
+/* =========================================
+   SPACE CARDS
+========================================= */
+
+.checkin-group:first-child .checkin-option {
+  border-radius: 18px !important;
+  border: 1px solid rgba(235, 222, 202, 0.22) !important;
+
+  min-height: 108px !important;
+  height: 108px !important;
+
+  padding: 22px 24px !important;
+
+  font-size: 27px !important;
+  letter-spacing: 0.015em !important;
+
+  background: rgba(20, 16, 12, 0.25) !important;
+
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.025);
+}
+
+/* Space hover */
+.checkin-group:first-child .checkin-option:hover {
+  border-color: rgba(235, 222, 202, 0.58) !important;
+  background: rgba(235, 222, 202, 0.075) !important;
+  transform: translateY(-3px);
+}
+
+/* Space selected */
+.checkin-group:first-child .checkin-option.selected {
+  border-color: rgba(235, 222, 202, 0.78) !important;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(220, 205, 181, 0.17),
+      rgba(50, 42, 33, 0.20)
+    ) !important;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.07),
+    0 8px 24px rgba(0,0,0,0.12);
+}
+
+/* Space dot */
+.checkin-group:first-child .checkin-selection-mark {
+  font-size: 9px !important;
+  opacity: 0.85;
+}
+
+/* =========================================
+   MOOD LIST
+========================================= */
+
+.checkin-group:last-child .checkin-options {
+  padding-top: 2px;
+}
+
+/* Mood row */
+.checkin-group:last-child .checkin-option {
+  min-height: 58px !important;
+  height: 58px !important;
+
+  padding: 0 38px 0 14px !important;
+
+  font-family: var(--font-cormorant), Georgia, serif !important;
+  font-size: 24px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.025em !important;
+
+  border-bottom: 1px solid rgba(235, 222, 202, 0.22) !important;
+
+  color: rgba(241, 232, 218, 0.72) !important;
+}
+
+/* Mood hover */
+.checkin-group:last-child .checkin-option:hover {
+  padding-left: 20px !important;
+
+  color: rgba(250, 241, 227, 0.98) !important;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(235, 222, 202, 0.055),
+      transparent
+    ) !important;
+}
+
+/* Mood selected */
+.checkin-group:last-child .checkin-option.selected {
+  padding-left: 20px !important;
+
+  color: rgba(250, 241, 227, 0.98) !important;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(235, 222, 202, 0.11),
+      rgba(235, 222, 202, 0.025)
+    ) !important;
+
+  border-bottom-color: rgba(235, 222, 202, 0.55) !important;
+}
+
+/* Mood selected marker */
+.checkin-group:last-child .checkin-selection-mark {
+  font-size: 9px !important;
+  right: 16px !important;
+}
+
+/* =========================================
+   ENTER FOCUS
+========================================= */
+
+.checkin-enter {
+  width: 320px !important;
+  height: 62px !important;
+  min-height: 62px !important;
+
+  margin-top: 42px !important;
+
+  font-size: 12px !important;
+  letter-spacing: 0.28em !important;
+
+  border: 1px solid rgba(235, 222, 202, 0.30) !important;
+  border-radius: 999px !important;
+
+  background: rgba(235, 222, 202, 0.045) !important;
+
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+
+  transition:
+    background 300ms ease,
+    border-color 300ms ease,
+    transform 300ms ease !important;
+}
+
+/* Remove old line */
+.checkin-enter::before {
+  display: none !important;
+}
+
+/* Arrow */
+.checkin-enter-arrow {
+  right: 30px !important;
+}
+
+/* Hover */
+.checkin-enter:hover {
+  border-color: rgba(235, 222, 202, 0.65) !important;
+  background: rgba(235, 222, 202, 0.10) !important;
+
+  transform: translateY(-2px) !important;
+}
+
+/* =========================================
+   LAYOUT
+========================================= */
+
+.checkin-groups {
+  width: min(100%, 850px) !important;
+  gap: 65px !important;
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+  .checkin-groups {
+    gap: 28px !important;
+  }
+
+  .checkin-group:first-child .checkin-option {
+    min-height: 88px !important;
+    height: 88px !important;
+    font-size: 22px !important;
+    padding: 18px !important;
+  }
+
+  .checkin-group:last-child .checkin-option {
+    min-height: 52px !important;
+    height: 52px !important;
+    font-size: 20px !important;
+  }
+
+  .checkin-enter {
+    width: min(100%, 320px) !important;
+    margin-top: 28px !important;
+  }
+}
+
+/* =========================================
+   TOUCH
+========================================= */
+
+@media (hover: none) {
+  .checkin-option:hover {
+    transform: none !important;
+  }
+}
+
+
+/* =========================================
+   PAGE ENTRY TRANSITIONS
+========================================= */
+
+@keyframes pageFadeUp {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.page-enter {
+  animation: pageFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-enter-delay {
+  animation-delay: 0.08s;
+}
+
+.page-enter-delay-2 {
+  animation-delay: 0.16s;
+}
+
+/* Check-in background crossfade */
+
+.checkin-background-next {
+  opacity: 0;
+  transition: opacity 850ms ease;
+  z-index: 1;
+}
+
+.checkin-background-next.visible {
+  opacity: 1;
+}
+
+/* Keep background layers behind content */
+
+.checkin-background {
+  z-index: 0;
+}
+
+.checkin-overlay {
+  z-index: 2;
+}
+
+.checkin-content {
+  z-index: 3;
+}
+
+/* Reduced motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .page-enter-delay,
+  .page-enter-delay-2 {
+    animation: none;
+  }
+
+  .checkin-background-next {
+    transition: none;
+  }
+}
+
+/* =========================================
+   NATIVE PAGE CROSSFADE
+========================================= */
+
+::view-transition-old(root) {
+  animation: page-out 0.45s ease-in-out forwards;
+}
+
+::view-transition-new(root) {
+  animation: page-in 0.45s ease-in-out forwards;
+}
+
+@keyframes page-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+::view-transition-group(root) {
+  animation-duration: 0.45s;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01s !important;
   }
 }
