@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -25,18 +26,10 @@ type Task = {
   text: string;
   done: boolean;
   created_at?: string;
-  completed_at?: string | null;
+  completed_at?: string;
 };
 
 type TaskMap = Record<string, Task[]>;
-
-// Uses the user's local calendar day, so tasks clear at local midnight.
-function localDateKey(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
 export default function ForgePage() {
   const [user, setUser] = useState<User | null>(null);
@@ -50,6 +43,22 @@ export default function ForgePage() {
     letgo: [],
   });
   const [selectedTask, setSelectedTask] = useState<{ task: Task; column: string } | null>(null);
+
+  const [headerVisible, setHeaderVisible] = useState(false);
+  const [cardsVisible, setCardsVisible] = useState([false, false, false, false]);
+  const [modalVisible, setModalVisible] = useState(false);
+
+  useEffect(() => {
+    const timers = [
+      window.setTimeout(() => setHeaderVisible(true), 100),
+      window.setTimeout(() => setCardsVisible([true, false, false, false]), 450),
+      window.setTimeout(() => setCardsVisible([true, true, false, false]), 600),
+      window.setTimeout(() => setCardsVisible([true, true, true, false]), 750),
+      window.setTimeout(() => setCardsVisible([true, true, true, true]), 900),
+    ];
+
+    return () => timers.forEach(window.clearTimeout);
+  }, []);
 
   useEffect(() => {
     setSetting(localStorage.getItem("focusSetting") || "Library");
@@ -119,76 +128,35 @@ export default function ForgePage() {
       return;
     }
 
-    const today = localDateKey(new Date());
-    const allTasks = data || [];
-
-    // Remove completed tasks from earlier local days.
-    // They remain visible on the day they were completed.
-    const expiredTasks = allTasks.filter((task) => {
-      if (!task.done || !task.completed_at) return false;
-      return localDateKey(new Date(task.completed_at)) < today;
-    });
-
-    const expiredIds = expiredTasks.map((task) => task.id);
-
-    if (expiredIds.length > 0) {
-      const { error: cleanupError } = await supabase
-        .from("tasks")
-        .delete()
-        .eq("user_id", userId)
-        .in("id", expiredIds);
-
-      if (cleanupError) {
-        console.error("Could not clear yesterday's completed tasks:", cleanupError);
-        setMessage(`Could not clear completed tasks: ${cleanupError.message}`);
-      }
-    }
-
-    const expiredIdSet = new Set(expiredIds);
     const grouped: TaskMap = { now: [], next: [], later: [], letgo: [] };
 
-    allTasks.forEach((task) => {
-      if (!expiredIdSet.has(task.id) && grouped[task.column_key]) {
+    const today = new Date();
+    const todayString = `${today.getFullYear()}-${String(
+      today.getMonth() + 1
+    ).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+    data?.forEach((task) => {
+      if (!grouped[task.column_key]) return;
+
+      if (!task.done) {
         grouped[task.column_key].push(task);
+        return;
+      }
+
+      if (task.completed_at) {
+        const completedDate = new Date(task.completed_at);
+        const completedDateString = `${completedDate.getFullYear()}-${String(
+          completedDate.getMonth() + 1
+        ).padStart(2, "0")}-${String(completedDate.getDate()).padStart(2, "0")}`;
+
+        if (completedDateString === todayString) {
+          grouped[task.column_key].push(task);
+        }
       }
     });
 
     setTasks(grouped);
   }
-
-  // Also clean up at midnight while Forge is left open in the browser.
-  useEffect(() => {
-    if (!user) return;
-
-    const currentUserId = user.id;
-    let timer: number | undefined;
-    let stopped = false;
-
-    const scheduleNextMidnight = () => {
-      const now = new Date();
-      const nextMidnight = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() + 1,
-        0,
-        0,
-        2
-      );
-
-      timer = window.setTimeout(async () => {
-        if (stopped) return;
-        await loadTasks(currentUserId);
-        if (!stopped) scheduleNextMidnight();
-      }, Math.max(0, nextMidnight.getTime() - now.getTime()));
-    };
-
-    scheduleNextMidnight();
-
-    return () => {
-      stopped = true;
-      if (timer !== undefined) window.clearTimeout(timer);
-    };
-  }, [user?.id]);
 
   async function logout() {
     await supabase.auth.signOut();
@@ -234,12 +202,13 @@ export default function ForgePage() {
     if (!selectedTask) return;
 
     const { task, column } = selectedTask;
+    const completedTime = new Date().toISOString();
 
     const { error } = await supabase
       .from("tasks")
       .update({
         done: true,
-        completed_at: new Date().toISOString(),
+        completed_at: completedTime,
       })
       .eq("id", task.id);
 
@@ -252,12 +221,16 @@ export default function ForgePage() {
       ...prev,
       [column]: prev[column].map((item) =>
         item.id === task.id
-          ? { ...item, done: true, completed_at: new Date().toISOString() }
+          ? {
+              ...item,
+              done: true,
+              completed_at: completedTime,
+            }
           : item
       ),
     }));
 
-    setSelectedTask(null);
+    closeModal();
   }
 
   async function deleteTask() {
@@ -277,19 +250,44 @@ export default function ForgePage() {
       [column]: prev[column].filter((item) => item.id !== task.id),
     }));
 
-    setSelectedTask(null);
+    closeModal();
   }
 
   function startFocus() {
     if (!selectedTask) return;
+
     localStorage.setItem("activeTask", selectedTask.task.text);
     window.location.href = "/focus";
   }
 
+  function openModal(task: Task, column: string) {
+    setSelectedTask({ task, column });
+    setModalVisible(false);
+
+    window.setTimeout(() => {
+      setModalVisible(true);
+    }, 20);
+  }
+
+  function closeModal() {
+    setModalVisible(false);
+
+    window.setTimeout(() => {
+      setSelectedTask(null);
+    }, 260);
+  }
+
   const backgroundImage = backgroundMap[setting] || backgroundMap.Library;
 
+  const totalTasks = Object.values(tasks).reduce((sum, list) => sum + list.length, 0);
+  const completedTasks = Object.values(tasks).reduce(
+    (sum, list) => sum + list.filter((task) => task.done).length,
+    0
+  );
+
   return (
-    <main style={{ position: "relative", minHeight: "100vh", overflowX: "hidden" }}>
+    <main className="forge-page" style={{ position: "relative", minHeight: "100vh", overflowX: "hidden" }}>
+      {/* BACKGROUND */}
       <div
         style={{
           position: "fixed",
@@ -303,6 +301,7 @@ export default function ForgePage() {
         }}
       />
 
+      {/* OVERLAY */}
       <div
         style={{
           position: "fixed",
@@ -313,11 +312,24 @@ export default function ForgePage() {
         }}
       />
 
+      {/* CONTENT */}
       <div style={pageContentStyle}>
-        <header style={headerStyle}>
-          <div>
+        <header
+          style={{
+            ...headerStyle,
+            opacity: headerVisible ? 1 : 0,
+            transform: headerVisible ? "translateY(0)" : "translateY(14px)",
+            transition:
+              "opacity 750ms ease, transform 750ms cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+        >
+          <div className="forge-heading">
             <p style={smallLabel}>FocusForge</p>
             <h1 style={mainTitle}>What matters now?</h1>
+
+            <p className="forge-reflection">
+              A little clarity goes a long way.
+            </p>
           </div>
 
           <div style={headerActionsStyle}>
@@ -344,133 +356,625 @@ export default function ForgePage() {
           </div>
         </header>
 
+        <div
+          className="forge-overview"
+          style={{
+            opacity: headerVisible ? 1 : 0,
+            transition: "opacity 900ms ease 250ms",
+          }}
+        >
+          <div className="forge-overview-left">
+            <span className="forge-overview-dot" />
+            <span>{totalTasks === 0 ? "A fresh page" : `${totalTasks} thoughts collected`}</span>
+          </div>
+
+          <div className="forge-overview-right">
+            {completedTasks > 0 && <span>{completedTasks} completed</span>}
+            <span className="forge-overview-line" />
+            <span>Take it one at a time</span>
+          </div>
+        </div>
+
         {message && <div style={messageStyle}>{message}</div>}
 
-        <section className="forge-quadrant-grid">
-          {columns.map((column) => (
-            <Quadrant
+        {/* QUADRANTS */}
+        <section style={quadrantGrid}>
+          {columns.map((column, index) => (
+            <div
               key={column.key}
-              title={column.title}
-              label={column.label}
-              hint={column.hint}
-              tasks={tasks[column.key]}
-              disabled={false}
-              onAdd={(text) => addTask(column.key, text)}
-              onSelect={(task) => setSelectedTask({ task, column: column.key })}
-            />
+              style={{
+                opacity: cardsVisible[index] ? 1 : 0,
+                transform: cardsVisible[index] ? "translateY(0)" : "translateY(24px)",
+                transition:
+                  "opacity 800ms ease, transform 800ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+            >
+              <Quadrant
+                title={column.title}
+                label={column.label}
+                hint={column.hint}
+                tasks={tasks[column.key]}
+                columnKey={column.key}
+                disabled={false}
+                onAdd={(text) => addTask(column.key, text)}
+                onSelect={(task) => openModal(task, column.key)}
+              />
+            </div>
           ))}
         </section>
       </div>
 
+      {/* TASK MODAL */}
       {selectedTask && (
-        <div style={modalOverlay}>
-          <div style={modalCard}>
-            <button type="button" onClick={() => setSelectedTask(null)} style={closeButton}>×</button>
+        <div
+          style={{
+            ...modalOverlay,
+            opacity: modalVisible ? 1 : 0,
+            transition: "opacity 300ms ease",
+          }}
+          onClick={closeModal}
+        >
+          <div
+            className="forge-modal"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              opacity: modalVisible ? 1 : 0,
+              transform: modalVisible
+                ? "translateY(0) scale(1)"
+                : "translateY(18px) scale(0.985)",
+              transition:
+                "opacity 350ms ease, transform 450ms cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+          >
+            <button type="button" onClick={closeModal} className="forge-modal-close">
+              ×
+            </button>
 
-            <p style={smallLabel}>Selected Thought</p>
-            <h2 style={modalTitle}>{selectedTask.task.text}</h2>
-            <p style={modalText}>Choose what happens next.</p>
+            <div className="forge-modal-topline">
+              <span className="forge-modal-mark" />
+              <p className="forge-modal-eyebrow">A MOMENT TO FOCUS</p>
+            </div>
 
-            <button type="button" onClick={startFocus} style={primaryButtonStyle}>Start Focus</button>
-            <button type="button" onClick={completeTask} style={secondaryButtonStyle}>Mark Complete</button>
-            <button type="button" onClick={deleteTask} style={dangerButtonStyle}>Delete</button>
+            <p className="forge-modal-subtitle">A thought worth your attention</p>
+
+            <h2 className="forge-modal-title">{selectedTask.task.text}</h2>
+
+            <p className="forge-modal-message">
+              You don't need to do everything. Just begin here.
+            </p>
+
+            <div className="forge-modal-action-area">
+              <button type="button" onClick={startFocus} className="forge-begin-button">
+                <span className="forge-begin-inner">
+                  <span className="forge-begin-label">Begin Focus Session</span>
+                  <span className="forge-begin-arrow">↗</span>
+                </span>
+              </button>
+
+              <p className="forge-begin-caption">
+                Give this task your undivided attention.
+              </p>
+            </div>
+
+            <div className="forge-modal-divider" />
+
+            <div className="forge-modal-secondary-actions">
+              <button
+                type="button"
+                onClick={completeTask}
+                className="forge-modal-secondary"
+              >
+                <span className="forge-complete-icon">✓</span>
+                Mark Complete
+              </button>
+
+              <button
+                type="button"
+                onClick={deleteTask}
+                className="forge-modal-delete"
+              >
+                Delete
+              </button>
+            </div>
           </div>
         </div>
       )}
 
+      {/* LOCAL STYLES */}
       <style jsx global>{`
-        .forge-quadrant-grid {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 22px;
-          align-items: stretch;
+        .forge-page {
+          color: rgba(241,232,218,0.92);
         }
 
-        /* All four columns keep the same outer size; only their task lists scroll. */
-        .forge-quadrant-card {
-          display: flex;
-          flex-direction: column;
-          /* Extend each quadrant almost to the bottom of the viewport. */
-          height: max(520px, calc(100vh - 235px));
-          min-height: 0;
-          overflow: hidden;
-          border-radius: 28px;
-          border: 1px solid rgba(241,232,218,0.24);
-          background: rgba(10,8,6,0.24);
-          backdrop-filter: blur(14px);
-          -webkit-backdrop-filter: blur(14px);
-          padding: 24px 24px 20px;
-          box-sizing: border-box;
+        .forge-heading {
+          position: relative;
         }
 
-        .forge-quadrant-heading {
+        .forge-reflection {
+          margin: 18px 0 0;
+          color: rgba(241,232,218,0.45);
+          font-size: 14px;
+          letter-spacing: 0.045em;
+          font-style: italic;
+        }
+
+        .forge-overview {
           display: flex;
           justify-content: space-between;
-          align-items: flex-start;
+          align-items: center;
+          flex-wrap: wrap;
           gap: 14px;
-          min-height: 104px;
-          flex: 0 0 auto;
+          margin: 28px 0 20px;
+          padding: 0 3px;
+          color: rgba(241,232,218,0.48);
+          font-size: 12px;
+          letter-spacing: 0.08em;
         }
 
-        .forge-quadrant-hint {
-          min-height: 48px;
-          flex: 0 0 auto;
-          margin: 0 0 12px !important;
-        }
-
-        .forge-task-list {
-          display: grid;
-          align-content: start;
+        .forge-overview-left,
+        .forge-overview-right {
+          display: flex;
+          align-items: center;
           gap: 12px;
-          flex: 1 1 auto;
-          min-height: 0;
-          overflow-y: auto;
-          overflow-x: hidden;
-          padding: 2px 6px 4px 0;
-          margin-right: -4px;
-          overscroll-behavior: contain;
-          scrollbar-width: thin;
-          scrollbar-color: rgba(220,202,179,0.34) transparent;
         }
 
-        .forge-task-list::-webkit-scrollbar {
+        .forge-overview-dot {
+          display: inline-block;
           width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: rgba(205,165,115,0.8);
+          box-shadow: 0 0 9px rgba(205,165,115,0.25);
         }
 
-        .forge-task-list::-webkit-scrollbar-track {
-          background: transparent;
+        .forge-overview-line {
+          width: 24px;
+          height: 1px;
+          background: rgba(241,232,218,0.22);
         }
 
-        .forge-task-list::-webkit-scrollbar-thumb {
-          background: rgba(220,202,179,0.30);
-          border-radius: 999px;
+        .forge-card {
+          position: relative;
+          border-radius: 28px;
+          overflow: hidden;
+          transition:
+            transform 450ms cubic-bezier(0.22,1,0.36,1),
+            border-color 450ms ease,
+            background 450ms ease,
+            box-shadow 450ms ease;
+          will-change: transform;
         }
 
-        .forge-task-list button {
-          flex: 0 0 auto;
-          line-height: 1.45;
-          overflow-wrap: anywhere;
+        .forge-card:hover {
+          transform: translateY(-4px);
+          border-color: rgba(218,183,143,0.36) !important;
+          background: rgba(18,14,11,0.46) !important;
+          box-shadow:
+            0 15px 38px rgba(0,0,0,0.12),
+            0 0 20px rgba(196,155,110,0.035);
+        }
+
+        .forge-card-now {
+          border-color: rgba(201,158,112,0.30) !important;
+        }
+
+        .forge-card-now:hover {
+          border-color: rgba(220,181,137,0.48) !important;
+          box-shadow:
+            0 15px 38px rgba(0,0,0,0.12),
+            0 0 24px rgba(196,155,110,0.07);
+        }
+
+        .forge-card-arrow {
+          display: inline-block;
+          transition:
+            transform 400ms cubic-bezier(0.22,1,0.36,1),
+            color 400ms ease;
+        }
+
+        .forge-card:hover .forge-card-arrow {
+          transform: translateX(4px);
+          color: rgba(241,232,218,0.75) !important;
+        }
+
+        .forge-task {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          width: 100%;
+          text-align: left;
+          border: 1px solid rgba(241,232,218,0.13);
+          border-radius: 16px;
+          background: rgba(255,255,255,0.035);
+          padding: 13px 15px;
+          color: rgba(241,232,218,0.84);
+          font-size: 15px;
+          cursor: pointer;
+          transition:
+            border-color 300ms ease,
+            background 300ms ease,
+            transform 300ms ease,
+            color 300ms ease;
+        }
+
+        .forge-task:hover {
+          border-color: rgba(241,232,218,0.24);
+          background: rgba(255,255,255,0.075);
+          transform: translateX(2px);
+        }
+
+        .forge-task.done {
+          color: rgba(241,232,218,0.40);
+          background: rgba(255,255,255,0.022);
+        }
+
+        .forge-task.done:hover {
+          background: rgba(255,255,255,0.045);
+        }
+
+        .forge-task-circle {
+          flex-shrink: 0;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          width: 17px;
+          height: 17px;
+          border-radius: 50%;
+          border: 1px solid rgba(241,232,218,0.42);
+          color: rgba(241,232,218,0.70);
+          font-size: 10px;
+          transition:
+            border-color 300ms ease,
+            background 300ms ease,
+            color 300ms ease;
+        }
+
+        .forge-task.done .forge-task-circle {
+          border-color: rgba(190,158,120,0.42);
+          background: rgba(190,158,120,0.16);
+          color: rgba(241,232,218,0.65);
+        }
+
+        .forge-task-text {
+          flex: 1;
+          min-width: 0;
+          line-height: 1.5;
+          word-break: break-word;
+          transition: opacity 300ms ease;
+        }
+
+        .forge-task.done .forge-task-text {
+          text-decoration: line-through;
+          opacity: 0.65;
         }
 
         .forge-add-form {
-          flex: 0 0 auto;
-          margin-top: 14px;
+          position: relative;
         }
 
-        @media (max-width: 1120px) {
-          .forge-quadrant-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+        .forge-add-input {
+          transition:
+            border-color 300ms ease,
+            background 300ms ease,
+            box-shadow 300ms ease;
+        }
+
+        .forge-add-input:hover {
+          border-color: rgba(241,232,218,0.30) !important;
+          background: rgba(255,255,255,0.06) !important;
+        }
+
+        .forge-add-input:focus {
+          border-color: rgba(204,171,133,0.48) !important;
+          background: rgba(255,255,255,0.065) !important;
+          box-shadow: 0 0 0 3px rgba(204,171,133,0.045);
+        }
+
+        /* MODAL */
+
+        .forge-modal {
+          position: relative;
+          width: min(500px, calc(100vw - 36px));
+          max-height: calc(100dvh - 50px);
+          overflow-y: auto;
+          border-radius: 32px;
+          border: 1px solid rgba(225,201,170,0.26);
+          background:
+            radial-gradient(
+              ellipse at 15% 0%,
+              rgba(154,112,72,0.10),
+              transparent 55%
+            ),
+            linear-gradient(
+              145deg,
+              rgba(21,17,14,0.97),
+              rgba(9,8,7,0.98)
+            );
+          box-shadow:
+            0 35px 100px rgba(0,0,0,0.38),
+            inset 0 1px 0 rgba(255,255,255,0.035);
+          padding: 42px;
+          box-sizing: border-box;
+        }
+
+        .forge-modal-close {
+          position: absolute;
+          top: 25px;
+          right: 26px;
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          border: 1px solid transparent;
+          background: transparent;
+          color: rgba(241,232,218,0.55);
+          font-size: 25px;
+          font-weight: 200;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition:
+            color 300ms ease,
+            background 300ms ease,
+            border-color 300ms ease,
+            transform 300ms ease;
+        }
+
+        .forge-modal-close:hover {
+          color: rgba(241,232,218,0.92);
+          border-color: rgba(241,232,218,0.15);
+          background: rgba(255,255,255,0.045);
+          transform: rotate(90deg);
+        }
+
+        .forge-modal-topline {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 30px;
+        }
+
+        .forge-modal-mark {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: rgba(201,160,116,0.82);
+          box-shadow: 0 0 14px rgba(201,160,116,0.28);
+        }
+
+        .forge-modal-eyebrow {
+          margin: 0;
+          color: rgba(207,180,150,0.65);
+          font-size: 11px;
+          letter-spacing: 0.28em;
+        }
+
+        .forge-modal-subtitle {
+          margin: 0 0 12px;
+          color: rgba(241,232,218,0.48);
+          font-size: 14px;
+          letter-spacing: 0.02em;
+        }
+
+        .forge-modal-title {
+          margin: 0;
+          font-family: Cormorant Garamond, Georgia, serif;
+          font-size: clamp(2.5rem, 8vw, 3.2rem);
+          font-weight: 300;
+          line-height: 1.05;
+          color: rgba(241,232,218,0.94);
+          overflow-wrap: anywhere;
+        }
+
+        .forge-modal-message {
+          margin: 18px 0 0;
+          font-size: 15px;
+          line-height: 1.75;
+          color: rgba(241,232,218,0.57);
+        }
+
+        .forge-modal-action-area {
+          margin-top: 38px;
+        }
+
+        .forge-begin-button {
+          position: relative;
+          width: 100%;
+          border-radius: 999px;
+          border: 1px solid rgba(212,184,151,0.44);
+          background:
+            linear-gradient(
+              135deg,
+              rgba(190,150,109,0.18),
+              rgba(139,108,80,0.12),
+              rgba(255,255,255,0.035)
+            );
+          color: rgba(241,232,218,0.94);
+          padding: 0;
+          cursor: pointer;
+          overflow: hidden;
+          transition:
+            transform 350ms cubic-bezier(0.22,1,0.36,1),
+            border-color 350ms ease,
+            box-shadow 350ms ease,
+            background 350ms ease;
+        }
+
+        .forge-begin-button::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          transform: translateX(-110%);
+          background: linear-gradient(
+            110deg,
+            transparent 25%,
+            rgba(255,255,255,0.075) 50%,
+            transparent 75%
+          );
+          transition: transform 750ms ease;
+        }
+
+        .forge-begin-button:hover::before {
+          transform: translateX(110%);
+        }
+
+        .forge-begin-button:hover {
+          transform: translateY(-2px);
+          border-color: rgba(225,194,159,0.64);
+          background:
+            linear-gradient(
+              135deg,
+              rgba(190,150,109,0.23),
+              rgba(139,108,80,0.17),
+              rgba(255,255,255,0.045)
+            );
+          box-shadow:
+            0 10px 30px rgba(0,0,0,0.18),
+            0 0 22px rgba(190,150,109,0.075);
+        }
+
+        .forge-begin-button:active {
+          transform: scale(0.985);
+        }
+
+        .forge-begin-inner {
+          position: relative;
+          z-index: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 15px;
+          padding: 18px 24px;
+        }
+
+        .forge-begin-label {
+          font-size: 15px;
+          letter-spacing: 0.025em;
+        }
+
+        .forge-begin-arrow {
+          font-size: 18px;
+          color: rgba(218,188,154,0.82);
+          transition: transform 350ms ease;
+        }
+
+        .forge-begin-button:hover .forge-begin-arrow {
+          transform: translate(3px,-2px);
+        }
+
+        .forge-begin-caption {
+          margin: 14px 0 0;
+          text-align: center;
+          color: rgba(241,232,218,0.36);
+          font-size: 12px;
+          letter-spacing: 0.035em;
+        }
+
+        .forge-modal-divider {
+          height: 1px;
+          background: linear-gradient(
+            to right,
+            transparent,
+            rgba(241,232,218,0.14),
+            transparent
+          );
+          margin: 32px 0 20px;
+        }
+
+        .forge-modal-secondary-actions {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+        }
+
+        .forge-modal-secondary,
+        .forge-modal-delete {
+          border: none;
+          background: transparent;
+          cursor: pointer;
+          font-size: 14px;
+          transition:
+            color 300ms ease,
+            background 300ms ease;
+        }
+
+        .forge-modal-secondary {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          color: rgba(241,232,218,0.56);
+          padding: 10px 12px;
+          border-radius: 12px;
+        }
+
+        .forge-modal-secondary:hover {
+          color: rgba(241,232,218,0.90);
+          background: rgba(255,255,255,0.045);
+        }
+
+        .forge-complete-icon {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          border: 1px solid rgba(241,232,218,0.30);
+          font-size: 10px;
+        }
+
+        .forge-modal-delete {
+          color: rgba(193,135,121,0.58);
+          padding: 10px 12px;
+          border-radius: 12px;
+        }
+
+        .forge-modal-delete:hover {
+          color: rgba(220,155,140,0.90);
+          background: rgba(180,100,80,0.055);
+        }
+
+        @media (max-width: 700px) {
+          .forge-overview {
+            margin-top: 22px;
+          }
+
+          .forge-overview-right {
+            flex-wrap: wrap;
+          }
+
+          .forge-reflection {
+            font-size: 13px;
+          }
+
+          .forge-card:hover {
+            transform: none;
+          }
+
+          .forge-modal {
+            padding: 30px 24px;
+            border-radius: 28px;
+          }
+
+          .forge-modal-topline {
+            margin-bottom: 24px;
+          }
+
+          .forge-modal-action-area {
+            margin-top: 30px;
           }
         }
 
-        @media (max-width: 640px) {
-          .forge-quadrant-grid {
-            grid-template-columns: minmax(0, 1fr);
-            gap: 16px;
-          }
-
-          .forge-quadrant-card {
-            height: 420px;
+        @media (prefers-reduced-motion: reduce) {
+          .forge-card,
+          .forge-task,
+          .forge-card-arrow,
+          .forge-modal,
+          .forge-begin-button,
+          .forge-modal-close {
+            transition: none !important;
+            animation: none !important;
           }
         }
       `}</style>
@@ -483,6 +987,7 @@ function Quadrant({
   label,
   hint,
   tasks,
+  columnKey,
   disabled,
   onAdd,
   onSelect,
@@ -491,6 +996,7 @@ function Quadrant({
   label: string;
   hint: string;
   tasks: Task[];
+  columnKey: string;
   disabled: boolean;
   onAdd: (text: string) => void;
   onSelect: (task: Task) => void;
@@ -498,42 +1004,54 @@ function Quadrant({
   const [value, setValue] = useState("");
 
   return (
-    <div className="forge-quadrant-card">
-      <div className="forge-quadrant-heading">
+    <div
+      className={`forge-card ${columnKey === "now" ? "forge-card-now" : ""}`}
+      style={quadrantCard}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", gap: "14px", marginBottom: "14px" }}>
         <div>
           <p style={columnTitle}>{title}</p>
           <h2 style={columnLabel}>{label}</h2>
         </div>
 
-        <span style={{ color: "rgba(241,232,218,0.38)", fontSize: "22px" }}>→</span>
+        <span className="forge-card-arrow" style={{ color: "rgba(241,232,218,0.38)", fontSize: "22px" }}>→</span>
       </div>
 
-      <p className="forge-quadrant-hint" style={hintStyle}>{hint}</p>
+      <p style={hintStyle}>{hint}</p>
 
-      <div className="forge-task-list">
+      <div style={{ display: "grid", gap: "12px" }}>
         {tasks.map((task) => (
-          <button key={task.id} type="button" onClick={() => onSelect(task)} style={taskButton(task.done)}>
-            {task.done ? "✓" : "○"} {task.text}
+          <button
+            key={task.id}
+            type="button"
+            onClick={() => onSelect(task)}
+            className={`forge-task ${task.done ? "done" : ""}`}
+          >
+            <span className="forge-task-circle">
+              {task.done ? "✓" : ""}
+            </span>
+            <span className="forge-task-text">{task.text}</span>
           </button>
         ))}
-      </div>
 
-      <form
-        className="forge-add-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onAdd(value);
-          setValue("");
-        }}
-      >
-        <input
-          value={value}
-          disabled={disabled}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="+ Add Thought"
-          style={inputStyle(disabled)}
-        />
-      </form>
+        <form
+          className="forge-add-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onAdd(value);
+            setValue("");
+          }}
+        >
+          <input
+            className="forge-add-input"
+            value={value}
+            disabled={disabled}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="+ Add Thought"
+            style={inputStyle(disabled)}
+          />
+        </form>
+      </div>
     </div>
   );
 }
@@ -598,6 +1116,23 @@ const messageStyle = {
   fontSize: "14px",
 };
 
+const quadrantGrid = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+  gap: "22px",
+  alignItems: "start" as const,
+};
+
+const quadrantCard = {
+  minHeight: "330px",
+  borderRadius: "28px",
+  border: "1px solid rgba(241,232,218,0.24)",
+  background: "rgba(10,8,6,0.32)",
+  backdropFilter: "blur(14px)",
+  padding: "26px",
+  boxSizing: "border-box" as const,
+};
+
 const columnTitle = {
   margin: 0,
   letterSpacing: "0.26em",
@@ -635,62 +1170,23 @@ function inputStyle(disabled: boolean) {
   };
 }
 
-function taskButton(done: boolean) {
-  return {
-    width: "100%",
-    textAlign: "left" as const,
-    border: "1px solid rgba(241,232,218,0.13)",
-    borderRadius: "16px",
-    background: "rgba(255,255,255,0.045)",
-    color: done ? "rgba(241,232,218,0.42)" : "rgba(241,232,218,0.86)",
-    fontSize: "15px",
-    cursor: "pointer",
-    textDecoration: done ? "line-through" : "none",
-    padding: "12px 14px",
-  };
-}
-
 const modalOverlay = {
   position: "fixed" as const,
-  inset: 0,
-  zIndex: 30,
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  zIndex: 9999,
+  width: "100vw",
+  height: "100dvh",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  background: "rgba(0,0,0,0.48)",
-  backdropFilter: "blur(10px)",
+  background: "rgba(0,0,0,0.68)",
+  backdropFilter: "blur(12px)",
   padding: "18px",
-};
-
-const modalCard = {
-  width: "min(440px, 100%)",
-  borderRadius: "30px",
-  border: "1px solid rgba(241,232,218,0.3)",
-  background: "rgba(10,8,6,0.8)",
-  padding: "34px",
   boxSizing: "border-box" as const,
-};
-
-const closeButton = {
-  float: "right" as const,
-  background: "transparent",
-  border: "none",
-  color: "rgba(241,232,218,0.7)",
-  fontSize: "24px",
-  cursor: "pointer",
-};
-
-const modalTitle = {
-  fontFamily: "Cormorant Garamond, Georgia, serif",
-  fontSize: "2.5rem",
-  fontWeight: 300,
-  margin: "14px 0 8px",
-};
-
-const modalText = {
-  color: "rgba(241,232,218,0.6)",
-  margin: "0 0 34px",
-  fontSize: "15px",
+  overflow: "hidden",
 };
 
 const featureButtonStyle = {
