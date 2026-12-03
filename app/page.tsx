@@ -128,11 +128,11 @@ export default function Home() {
 
   return (
     <main
-      className="home-page"
-      style={{
-        backgroundImage: `url('${background}')`,
-      }}
-    >
+  className="home-page"
+  style={{
+    backgroundImage: `url('${background}')`,
+  }}
+>
       <div className="home-overlay" />
 
       <div className="home-layout">
@@ -174,16 +174,16 @@ export default function Home() {
 
           {/* BEGIN */}
           <button
-            type="button"
-            className="home-begin"
-            onClick={beginSession}
-          >
-            Begin your session
+  type="button"
+  className="home-begin"
+  onClick={beginSession}
+>
+  Begin your session
 
-            <span className="home-button-arrow">
-              ↗
-            </span>
-          </button>
+  <span className="home-button-arrow">
+    ↗
+  </span>
+</button>
 
           {/* SUBTITLE */}
           <p className="home-subtitle">
@@ -201,6 +201,11 @@ export default function Home() {
 
             <a href="/forge" className="home-nav-link">
               Forge
+              <span className="home-nav-arrow">↗</span>
+            </a>
+
+            <a href="/history" className="home-nav-link">
+              History
               <span className="home-nav-arrow">↗</span>
             </a>
           </nav>

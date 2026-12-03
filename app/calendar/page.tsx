@@ -380,7 +380,12 @@ export default function CalendarPage() {
         ))}
       </div>
 
-      <div className={`calendar-days ${days.length > 35 ? "six-weeks" : "five-weeks"}`}>
+      <div
+        className={`calendar-days ${days.length > 35 ? "six-weeks" : "five-weeks"}`}
+        style={{
+          gridTemplateRows: `repeat(${Math.ceil(days.length / 7)}, minmax(0, 1fr))`,
+        }}
+      >
         {days.map((day, index) => {
           if (!day) return <div key={`blank-${index}`} className="empty-day" />;
 
@@ -399,11 +404,35 @@ export default function CalendarPage() {
               className={`calendar-day ${selected ? "selected" : ""} ${today ? "today" : ""}`}
               onClick={() => setSelectedDate(dateString)}
               title={`${pretty(dateString)} · ${minutes} min focused${mood ? ` · ${mood.label}` : ""}`}
-              style={{ background: selected ? "rgba(210,190,165,.17)" : getHeat(minutes) }}
+              style={{
+                background: selected ? "rgba(210,190,165,.17)" : getHeat(minutes),
+              }}
             >
-              <span className="day-number">{day.getDate()}</span>
-              <span className="day-markers">
-                <span className="day-mood">{mood?.emoji || ""}</span>
+              <span
+                className="day-number"
+                style={{ position: "absolute", top: 6, left: 7, lineHeight: 1.1 }}
+              >
+                {day.getDate()}
+              </span>
+              <span
+                className="day-markers"
+                style={{
+                  position: "absolute",
+                  left: 6,
+                  right: 6,
+                  bottom: 4,
+                  height: 14,
+                  minHeight: 14,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  overflow: "hidden",
+                  pointerEvents: "none",
+                }}
+              >
+                <span className="day-mood" style={{ lineHeight: 1, fontSize: 13 }}>
+                  {mood?.emoji || ""}
+                </span>
                 {dayEvents.length > 0 && <span className="event-dot" />}
               </span>
             </button>
@@ -752,7 +781,14 @@ export default function CalendarPage() {
           -webkit-backdrop-filter: blur(20px);
           box-shadow: 0 12px 35px rgba(0,0,0,.12);
         }
-        .calendar-panel { grid-column: 1; grid-row: 1; overflow: hidden; }
+        .calendar-panel {
+          grid-column: 1;
+          grid-row: 1;
+          display: grid;
+          grid-template-rows: auto auto minmax(0, 1fr) auto;
+          min-height: 0;
+          overflow: hidden;
+        }
         .journal-panel { grid-column: 1; grid-row: 2; padding: 13px 16px; overflow: hidden; }
         .tasks-panel {
           grid-column: 2;
@@ -822,6 +858,7 @@ export default function CalendarPage() {
           align-items: center;
           gap: 8px;
           margin-bottom: 10px;
+          flex: 0 0 auto;
         }
         .calendar-month-header h2 {
           margin: 0;
@@ -847,7 +884,28 @@ export default function CalendarPage() {
           grid-template-columns: repeat(7, minmax(0, 1fr));
           gap: 5px;
         }
-        .weekdays { margin-bottom: 6px; }
+        /* Date cells: keep their width and position; increase vertical height. */
+        .calendar-days {
+          display: grid;
+          width: 100%;
+          grid-template-columns: repeat(7, minmax(0, 1fr));
+          grid-auto-rows: 78px;
+          align-content: start;
+          overflow: visible;
+        }
+        .calendar-days.five-weeks {
+          grid-template-rows: repeat(5, 78px);
+        }
+        .calendar-days.six-weeks {
+          grid-template-rows: repeat(6, 78px);
+        }
+        .weekdays {
+          flex: 0 0 auto;
+          margin-bottom: 6px;
+        }
+        .calendar-legend {
+          flex: 0 0 auto;
+        }
         .weekdays div {
           padding: 4px 0;
           color: ${muted};
@@ -856,12 +914,15 @@ export default function CalendarPage() {
           font-weight: 600;
         }
         .calendar-day, .empty-day {
+          box-sizing: border-box;
+          width: 100%;
+          height: 100%;
           min-width: 0;
-          height: 48px;
+          min-height: 0;
+          overflow: hidden;
         }
-        .calendar-days.six-weeks .calendar-day,
-        .calendar-days.six-weeks .empty-day { height: 39px; }
         .calendar-day {
+          box-sizing: border-box;
           position: relative;
           display: flex;
           flex-direction: column;
@@ -1141,9 +1202,6 @@ export default function CalendarPage() {
           .page-header { margin-bottom: 8px; }
           .page-header h1 { font-size: clamp(2.1rem, 3.8vw, 3.25rem); }
           .page-subtitle { margin-top: 4px; font-size: 16px; }
-          .calendar-day { height: 42px; }
-          .calendar-days.six-weeks .calendar-day,
-          .calendar-days.six-weeks .empty-day { height: 34px; }
           .journal-panel { padding: 9px 13px; }
           .journal-editor { height: 68px; }
           .tasks-heading { margin-top: 12px; margin-bottom: 12px; }
@@ -1184,7 +1242,7 @@ export default function CalendarPage() {
           .page-nav { gap: 20px; margin-top: 17px; padding-top: 0; font-size: 16px; }
           .dashboard-grid { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
           .panel { width: 100%; }
-          .calendar-panel { min-height: 0; }
+          .calendar-panel { min-height: 430px; }
           .journal-panel { min-height: 0; }
           .tasks-panel { height: auto; min-height: 300px; overflow: visible; }
           .tasks-scroll { overflow: visible; }
@@ -1194,8 +1252,17 @@ export default function CalendarPage() {
           .event-form { overflow: visible; }
           .countdown-panel { min-height: 180px; }
           .add-event-panel { min-height: 170px; }
-          .calendar-day { height: 48px; }
-          .calendar-days.six-weeks .calendar-day { height: 40px; }
+          .calendar-days {
+            height: auto;
+            min-height: 0;
+            grid-auto-rows: 58px;
+          }
+          .calendar-days.five-weeks {
+            grid-template-rows: repeat(5, 58px);
+          }
+          .calendar-days.six-weeks {
+            grid-template-rows: repeat(6, 58px);
+          }
           .journal-mood-row { flex-wrap: wrap; }
           .journal-mood-row > p { font-size: 15px; }
           .mood-icons { gap: 5px; }
